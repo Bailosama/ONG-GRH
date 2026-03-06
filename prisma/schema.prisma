@@ -1,0 +1,276 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  moduleFormat    = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      Role     @relation(fields: [roleId], references: [id])
+  roleId    String
+  status    UserStatus @default(ACTIVE)
+  personne  Personne? @relation(fields: [personneId], references: [id])
+  personneId String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+  BLOCKED
+}
+
+model Role {
+  id          String         @id @default(uuid())
+  name        String         @unique // Ex: ADMIN, HR_MANAGER, EMPLOYEE
+  description String?
+  users       User[]
+  permissions RolePermission[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model Permission {
+  id          String         @id @default(uuid())
+  name        String         @unique // Ex: personnel.read, contracts.write
+  description String?
+  roles       RolePermission[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  role         Role       @relation(fields: [roleId], references: [id])
+  roleId       String
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  permissionId String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([roleId, permissionId])
+}
+
+model Personne {
+  id            String    @id @default(uuid())
+  nom           String
+  prenom        String
+  dateNaissance DateTime?
+  adresse       String?
+  telephone     String?
+  email         String?   @unique
+  typePersonnel TypePersonnel @default(EMPLOYEE) // EMPLOYEE, VOLUNTEER, INTERN
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  user          User? // Relation inverse avec User
+
+  contrats      Contrat[]
+  conges        Conge[]
+  absences      Absence[]
+  competences   PersonneCompetence[]
+  formations    PersonneFormation[]
+  affectations  Affectation[]
+  domaines      PersonneDomaineActivite[]
+}
+
+enum TypePersonnel {
+  EMPLOYEE
+  VOLUNTEER
+  INTERN
+}
+
+model Contrat {
+  id            String    @id @default(uuid())
+  typeContrat   TypeContrat
+  dateDebut     DateTime
+  dateFin       DateTime?
+  salaire       Float?
+  description   String?
+  personne      Personne  @relation(fields: [personneId], references: [id])
+  personneId    String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+enum TypeContrat {
+  CDI
+  CDD
+  STAGE
+  BENEVOLAT
+  AUTRE
+}
+
+model Conge {
+  id            String    @id @default(uuid())
+  typeConge     TypeConge
+  dateDebut     DateTime
+  dateFin       DateTime
+  statut        StatutDemande @default(PENDING) // PENDING, APPROVED, REJECTED
+  raison        String?
+  personne      Personne  @relation(fields: [personneId], references: [id])
+  personneId    String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+enum TypeConge {
+  ANNUEL
+  MALADIE
+  MATERNITE
+  PATERNITE
+  EXCEPTIONNEL
+  SANS_SOLDE
+}
+
+enum StatutDemande {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Absence {
+  id            String    @id @default(uuid())
+  typeAbsence   TypeAbsence
+  dateDebut     DateTime
+  dateFin       DateTime
+  raison        String?
+  description   String?
+  personne      Personne  @relation(fields: [personneId], references: [id])
+  personneId    String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+enum TypeAbsence {
+  MALADIE
+  MISSION
+  FORMATION
+  AUTRE
+}
+
+model Competence {
+  id            String    @id @default(uuid())
+  nom           String    @unique
+  description   String?
+  personnes     PersonneCompetence[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model PersonneCompetence {
+  id            String    @id @default(uuid())
+  personne      Personne  @relation(fields: [personneId], references: [id])
+  personneId    String
+  competence    Competence @relation(fields: [competenceId], references: [id])
+  competenceId  String
+  niveau        String? // Ex: Débutant, Intermédiaire, Expert
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([personneId, competenceId])
+}
+
+model Formation {
+  id            String    @id @default(uuid())
+  titre         String
+  description   String?
+  organisme     String?
+  dateDebut     DateTime?
+  dateFin       DateTime?
+  personnes     PersonneFormation[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model PersonneFormation {
+  id            String    @id @default(uuid())
+  personne      Personne  @relation(fields: [personneId], references: [id])
+  personneId    String
+  formation     Formation @relation(fields: [formationId], references: [id])
+  formationId   String
+  dateCompletion DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([personneId, formationId])
+}
+
+model Projet {
+  id            String    @id @default(uuid())
+  nom           String    @unique
+  description   String?
+  dateDebut     DateTime?
+  dateFin       DateTime?
+  statut        StatutProjet @default(EN_COURS) // EN_COURS, TERMINE, ANNULE
+  affectations  Affectation[]
+  domaines      ProjetDomaineActivite[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+enum StatutProjet {
+  EN_COURS
+  TERMINE
+  ANNULE
+}
+
+model Affectation {
+  id            String    @id @default(uuid())
+  personne      Personne  @relation(fields: [personneId], references: [id])
+  personneId    String
+  projet        Projet    @relation(fields: [projetId], references: [id])
+  projetId      String
+  role          String? // Ex: Chef de projet, Membre de l\'équipe
+  heuresEstimees Float?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([personneId, projetId])
+}
+
+model DomaineActivite {
+  id            String    @id @default(uuid())
+  nom           String    @unique
+  description   String?
+  personnes     PersonneDomaineActivite[]
+  projets       ProjetDomaineActivite[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model PersonneDomaineActivite {
+  id            String    @id @default(uuid())
+  personne      Personne  @relation(fields: [personneId], references: [id])
+  personneId    String
+  domaine       DomaineActivite @relation(fields: [domaineActiviteId], references: [id])
+  domaineActiviteId String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([personneId, domaineActiviteId])
+}
+
+model ProjetDomaineActivite {
+  id            String    @id @default(uuid())
+  projet        Projet    @relation(fields: [projetId], references: [id])
+  projetId      String
+  domaine       DomaineActivite @relation(fields: [domaineActiviteId], references: [id])
+  domaineActiviteId String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([projetId, domaineActiviteId])
+}

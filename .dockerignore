@@ -1,0 +1,26 @@
+# Dépendances locales
+node_modules
+
+# Build output
+dist
+
+# Environnement & secrets
+#.env
+#.env.*
+
+# Git
+.git
+.gitignore
+
+# Docker files (
+docker-compose.yml
+docker-compose.dev.yml
+
+# Logs
+npm-debug.log
+yarn-error.log
+
+# OS / IDE
+.DS_Store
+.vscode
+.idea
